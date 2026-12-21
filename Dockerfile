@@ -9,7 +9,7 @@
 # CMD ["catalina.sh", "run"]
 
 #FOR JENKINS##
-FROM tomcat:10.1-jdk17
-COPY target/student-management.war /usr/local/tomcat/webapps/student.war
+FROM tomcat:10.1-jre21
+COPY target/*.war /usr/local/tomcat/webapps/student.war
 EXPOSE 8080
 CMD ["catalina.sh", "run"]
