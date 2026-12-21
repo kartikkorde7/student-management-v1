@@ -1,90 +1,40 @@
 pipeline {
-    agent {
-        label "worker"
-    }
+    agent any
 
     tools {
         maven 'maven'
     }
 
     environment {
-        my_aws_cred = credentials('aws-cred')
+        my_aws_credential = credentials('aws-cred')
+        AWS_REGION = 'ap-south-1'
+        AWS_ACCOUNT_ID = '905772075566'
+        ECR_REPO = '905772075566.dkr.ecr.us-west-2.amazonaws.com/student-blue'
+        EKS_CLUSTER = 'my-eks-cluster'
+        S3_BUCKET = 'blue-pipeline-bucket'
+        IMAGE_TAG = "blue-${BUILD_NUMBER}"
     }
 
-    stages{
+    stages {
 
-        stage('Checkout'){
-            steps{
-                git 'https://github.com/mayurpandit25/student-management.git'
-                echo "Clonning is Successful"
-            }
-        }
-
-        stage('Build') {
+        stage('Git Checkout') {
             steps {
-                sh '''
-                  mvn clean package
-                '''
-            }
-            post {
-                success {
-                    archiveArtifacts artifacts: '**/target/*.war', fingerprint: true
-                }
+                git branch: 'main',
+                    url: 'https://github.com/mayurpandit25/student-management-v1.git'
             }
         }
 
-        stage('Artifacts to s3') {
+        stage('Code Linting') {
             steps {
-                sh 'aws s3 cp target/*.war s3://mayurcbz.space/Artifacts/student.war'
+                sh 'mvn checkstyle:check'
             }
         }
 
-        stage('SonarQube Analysis'){
+        stage('Compile') {
             steps {
-                withSonarQubeEnv('sonar'){
-                    sh 'mvn sonar:sonar'
-                }
+                sh 'mvn clean compile'
             }
         }
 
-        stage('Quality Gates') {
-            steps {
-                timeout(time: 5, unit: 'MINUTES'){
-                    waitForQualityGate abortPipeline: true
-                }
-            }
-        }
-
-        stage('Docker Build') {
-            steps {
-                sh '''
-                    docker build --no-cache -t student .
-                    docker images
-                '''
-            }
-        }
-
-        stage('Push to ECR') {
-            steps{
-                sh '''
-                    aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin 419819289041.dkr.ecr.us-west-2.amazonaws.com
-                    docker tag student:latest 419819289041.dkr.ecr.us-west-2.amazonaws.com/student:latest
-                    docker push 419819289041.dkr.ecr.us-west-2.amazonaws.com/student:latest
-                '''
-            }
-        }
-
-        stage('Deployment on Kubernetes'){
-            steps{
-                sh '''
-                    aws eks update-kubeconfig --name my-eks-cluster --region us-west-2
-                    kubectl apply -f k8s/
-                    kubectl get pods 
-                    sleep 30
-                    kubectl get pods
-                    kubectl get svc -o wide
-                '''
-            }
-        }
     }
 }
