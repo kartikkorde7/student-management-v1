@@ -6,14 +6,12 @@ pipeline {
     }
 
     environment {
+        my_aws_credential = credentials('aws-cred')
         AWS_REGION = 'ap-south-1'
         AWS_ACCOUNT_ID = '905772075566'
-
         ECR_REPO = '905772075566.dkr.ecr.ap-south-1.amazonaws.com/student-blue'
-
         EKS_CLUSTER = 'my-eks-cluster'
         S3_BUCKET = 'blue-pipeline-bucket'
-
         IMAGE_TAG = "blue-${BUILD_NUMBER}"
     }
 
